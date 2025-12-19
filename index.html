@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>XAUUSD Trading Journal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #e5e7eb;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: #020617;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+h1, h2 {
+    text-align: center;
+    color: #facc15;
+}
+
+.rules, .form, .stats {
+    background: #020617;
+    border: 1px solid #334155;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-top: 10px;
+}
+
+input, select, textarea, button {
+    width: 100%;
+    padding: 8px;
+    margin-top: 5px;
+    border-radius: 5px;
+    border: none;
+}
+
+button {
+    background: #22c55e;
+    color: black;
+    font-weight: bold;
+    margin-top: 15px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #16a34a;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th, td {
+    border: 1px solid #334155;
+    padding: 8px;
+    text-align: center;
+}
+
+.warning {
+    background: #7f1d1d;
+    padding: 10px;
+    border-radius: 6px;
+    text-align: center;
+    margin-top: 10px;
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>📒 XAUUSD Trading Journal</h1>
+
+<div class="rules">
+<h2>🛑 Trading Rules</h2>
+<ul>
+<li>Max Trades / Day: <b>5</b></li>
+<li>Daily Loss Limit: <b>$200</b></li>
+<li>Stop after <b>3 consecutive losses</b></li>
+<li>Only trade during London/NY session</li>
+<li>No revenge or impulse trades</li>
+</ul>
+</div>
+
+<div class="form">
+<h2>✍️ Log Trade</h2>
+
+<label>Date</label>
+<input type="date" id="date">
+
+<label>Session</label>
+<select id="session">
+<option>London</option>
+<option>New York</option>
+<option>Asia</option>
+</select>
+
+<label>Direction</label>
+<select id="direction">
+<option>Buy</option>
+<option>Sell</option>
+</select>
+
+<label>Result</label>
+<select id="result">
+<option value="win">Win</option>
+<option value="loss">Loss</option>
+</select>
+
+<label>P/L ($)</label>
+<input type="number" id="pl">
+
+<label>Reason for Trade</label>
+<textarea id="reason"></textarea>
+
+<button onclick="addTrade()">Add Trade</button>
+
+<div class="warning" id="warning"></div>
+</div>
+
+<div class="stats">
+<h2>📊 Today's Trades</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Session</th>
+<th>Dir</th>
+<th>Result</th>
+<th>P/L</th>
+</tr>
+</thead>
+<tbody id="tradeTable"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+let trades = JSON.parse(localStorage.getItem("trades")) || [];
+
+function addTrade() {
+    const date = document.getElementById("date").value;
+    const session = document.getElementById("session").value;
+    const direction = document.getElementById("direction").value;
+    const result = document.getElementById("result").value;
+    const pl = Number(document.getElementById("pl").value);
+
+    if (!date || !pl) {
+        alert("Fill all required fields");
+        return;
+    }
+
+    const todayTrades = trades.filter(t => t.date === date);
+
+    let dailyLoss = todayTrades.reduce((sum, t) => sum + (t.pl < 0 ? t.pl : 0), 0);
+    let consecutiveLosses = 0;
+
+    for (let i = todayTrades.length - 1; i >= 0; i--) {
+        if (todayTrades[i].result === "loss") consecutiveLosses++;
+        else break;
+    }
+
+    if (todayTrades.length >= 5) {
+        showWarning("🚨 Max trades reached. STOP trading.");
+        return;
+    }
+
+    if (dailyLoss + pl <= -200) {
+        showWarning("🚨 Daily loss limit hit. STOP trading.");
+        return;
+    }
+
+    if (consecutiveLosses >= 3 && result === "loss") {
+        showWarning("🚨 3 consecutive losses. STOP trading.");
+        return;
+    }
+
+    trades.push({ date, session, direction, result, pl });
+    localStorage.setItem("trades", JSON.stringify(trades));
+    renderTrades(date);
+}
+
+function renderTrades(date) {
+    const tbody = document.getElementById("tradeTable");
+    tbody.innerHTML = "";
+
+    const todayTrades = trades.filter(t => t.date === date);
+
+    todayTrades.forEach((t, i) => {
+        const row = `
+        <tr>
+            <td>${i + 1}</td>
+            <td>${t.session}</td>
+            <td>${t.direction}</td>
+            <td>${t.result}</td>
+            <td style="color:${t.pl >= 0 ? 'lime' : 'red'}">${t.pl}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+    });
+}
+
+function showWarning(msg) {
+    const warning = document.getElementById("warning");
+    warning.innerText = msg;
+    warning.style.display = "block";
+}
+</script>
+
+</body>
+</html>
